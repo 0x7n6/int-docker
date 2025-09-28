@@ -1,0 +1,14 @@
+node-docker-stacks/
+├── docker-compose.yml
+├── mysql-stack/
+│   ├── Dockerfile
+│   ├── .env.example
+│   ├── package.json
+│   └── src/
+│       └── app.js
+└── mongo-stack/
+    ├── Dockerfile
+    ├── .env.example
+    ├── package.json
+    └── src/
+        └── app.js

@@ -1,0 +1,87 @@
+version: "3.9"
+
+name: node-docker-stacks
+
+services:
+  # ============ STACK: Node + MySQL ============
+  app-mysql:
+    profiles: ["mysql"]
+    build:
+      context: ./mysql-stack
+      dockerfile: Dockerfile
+    env_file:
+      - ./mysql-stack/.env
+    ports:
+      - "3001:3000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    command: ["npm", "run", "start"]
+    volumes:
+      - ./mysql-stack/src:/usr/src/app/src:ro
+
+  mysql:
+    profiles: ["mysql"]
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-appdb}
+      MYSQL_USER: ${MYSQL_USER:-appuser}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-apppass}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpass}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD} --silent",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # ============ STACK: Node + Mongo ============
+  app-mongo:
+    profiles: ["mongo"]
+    build:
+      context: ./mongo-stack
+      dockerfile: Dockerfile
+    env_file:
+      - ./mongo-stack/.env
+    ports:
+      - "3002:3000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    command: ["npm", "run", "start"]
+    volumes:
+      - ./mongo-stack/src:/usr/src/app/src:ro
+
+  mongo:
+    profiles: ["mongo"]
+    image: mongo:7
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_DATABASE: ${MONGO_INITDB_DATABASE:-appdb}
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-root}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:-rootpass}
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "echo 'db.runCommand({ ping: 1 })' | mongosh --username $$MONGO_INITDB_ROOT_USERNAME --password $$MONGO_INITDB_ROOT_PASSWORD --authenticationDatabase admin --quiet",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  mysql_data:
+  mongo_data:
